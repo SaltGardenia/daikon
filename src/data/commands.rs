@@ -72,6 +72,7 @@ impl FromStr for CommandName {
             "GET" => Ok(CommandName::Get),
             "DEL" => Ok(CommandName::Del),
             "RPUSH" => Ok(CommandName::Rpush),
+            "LRANGE" => Ok(CommandName::Lrange),
             _ => Err(ParsingError::UnknownCommand),
         }
     }
