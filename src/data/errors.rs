@@ -1,4 +1,4 @@
-use std::{num::ParseIntError, str::Utf8Error};
+use std::{num::ParseIntError, str::Utf8Error, string::FromUtf8Error};
 
 use thiserror::Error;
 
@@ -36,6 +36,8 @@ pub enum StorageError {
     WrongType,
     #[error("inaccessible storage")]
     InaccessibleStorage,
+    #[error("Non-UTF8 character found")]
+    BadEncoding(#[from] FromUtf8Error),
 }
 
 pub(crate) type StorageResult<T> = Result<T, StorageError>;

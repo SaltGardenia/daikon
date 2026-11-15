@@ -5,32 +5,31 @@ use crate::data::resp_types::RespValue;
 use std::collections::VecDeque;
 use std::fmt::Display;
 use std::str::FromStr;
-use std::sync::Arc;
 use std::time::Duration;
 
 #[derive(Debug)]
-pub(crate) enum Command<'a> {
+pub(crate) enum Command {
     Ping,
-    Echo(RespValue<'a>),
+    Echo(RespValue),
     Set {
-        key: Arc<str>,
-        value: RespValue<'a>,
+        key: Bytes,
+        value: RespValue,
         ttl: Option<Duration>,
     },
-    Get(Arc<str>),
-    Del(Vec<Arc<str>>),
+    Get(Bytes),
+    Del(Vec<Bytes>),
     Rpush {
-        key: Arc<str>,
+        key: Bytes,
         values: VecDeque<Bytes>,
     },
     Lrange {
-        key: Arc<str>,
+        key: Bytes,
         start: i16,
         stop: i16,
     },
 }
 
-impl<'a> Display for Command<'a> {
+impl Display for Command {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Command::Ping => CommandName::Ping.fmt(f),

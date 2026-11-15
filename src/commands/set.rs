@@ -1,4 +1,3 @@
-use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use bytes::Bytes;
@@ -10,7 +9,7 @@ use crate::{DbMutex, data::resp_types::StoredValue};
 
 pub(crate) fn invoke(
     storage_mutex: &DbMutex,
-    key: Arc<str>,
+    key: Bytes,
     value: RespValue,
     ttl: Option<Duration>,
 ) -> StorageResult<RespValue> {
@@ -18,18 +17,18 @@ pub(crate) fn invoke(
         return Ok(Err("Value cannot be stored".into()));
     };
 
-    let redis_data = RedisData::String(Bytes::from(value));
+    let redis_data = RedisData::String(value);
 
     let Ok(mut storage) = storage_mutex.lock() else {
         return Ok(Err("Internal error occurred".to_string()));
     };
-    debug!("Saving value '{:?}' under key '{}'.", redis_data, key);
+    debug!("Saving value '{:?}' under key '{:?}'.", redis_data, key);
     storage
         .data
-        .insert(Arc::clone(&key), StoredValue { value: redis_data });
+        .insert(key.clone(), StoredValue { value: redis_data });
     if let Some(expiration) = ttl.map(|ttl| Instant::now() + ttl) {
         debug!("Setting ttl {:?}", ttl);
-        storage.expiry.insert(Arc::clone(&key), expiration);
+        storage.expiry.insert(key.clone(), expiration);
     } else {
         storage.expiry.remove(&key);
     }

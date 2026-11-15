@@ -56,7 +56,7 @@ Every issue gets one label from each of these groups. Labels marked `(optional)`
 
 ## 0. Work in progress
 
-### [ ] WIP-1 (#5) (#5) Finish the migration to byte-based keys and values
+### [x] WIP-1 (#5) (#5) Finish the migration to byte-based keys and values
 Labels: `p0`, `refactor`, `area:commands-parser`, `area:storage`, `area:commands`, `size:L`
 
 **Context:** Redis keys and values are binary-safe, so they should be bytes, not `str`/`String`. The migration is half done: `BulkString` holds `Bytes` in the parser, but `RespValue` still has a lifetime parameter, keys are still `Arc<str>`, and `cargo build` currently fails with about 25 errors.

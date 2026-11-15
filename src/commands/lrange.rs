@@ -1,14 +1,19 @@
-use std::{collections::VecDeque, ops::Div, sync::Arc};
+use std::collections::VecDeque;
+
+use bytes::Bytes;
 
 use crate::{
-    DbMutex, data::{
-        errors::{StorageError, StorageResult}, redis_data::{LP_MAX_SIZE, RedisData, RedisListIter, list_index_to_list_pack_index}, resp_types::RespValue,
+    DbMutex,
+    data::{
+        errors::{StorageError, StorageResult},
+        redis_data::{LP_MAX_SIZE, RedisData, RedisListIter, list_index_to_list_pack_index},
+        resp_types::RespValue,
     },
 };
 
 pub(crate) fn invoke(
     storage_mutex: &DbMutex,
-    key: Arc<str>,
+    key: Bytes,
     start: i16,
     stop: i16,
 ) -> StorageResult<RespValue> {
@@ -36,8 +41,6 @@ pub(crate) fn invoke(
                 stop as usize
             };
             let to = list_index_to_list_pack_index(to, packs);
-
-            let res = RedisListIter::new()
         };
     } else {
         return Err(StorageError::InaccessibleStorage);

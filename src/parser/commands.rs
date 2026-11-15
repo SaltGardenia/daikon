@@ -7,7 +7,6 @@ use crate::parser::input::parse_data_bytes;
 use bytes::{Bytes, BytesMut};
 use std::collections::VecDeque;
 use std::str::FromStr;
-use std::sync::Arc;
 use std::time::Duration;
 
 pub(crate) fn parse_command_array(input: &BytesMut) -> ParsingResult<Command> {
@@ -16,7 +15,9 @@ pub(crate) fn parse_command_array(input: &BytesMut) -> ParsingResult<Command> {
             trace!("Parsed array: {:?}", command_array);
 
             if let Some(RespValue::BulkString(command_bulk_str)) = command_array.pop_front() {
-                let command_name = CommandName::from_str(command_bulk_str.to_uppercase().as_str())?;
+                let command_name = CommandName::from_str(
+                    str::from_utf8(&command_bulk_str)?.to_uppercase().as_str(),
+                )?;
                 match command_name {
                     CommandName::Ping => {
                         require_empty(command_array, command_name)?;
@@ -55,7 +56,7 @@ pub(crate) fn parse_command_array(input: &BytesMut) -> ParsingResult<Command> {
                                 let RespValue::BulkString(val) = value else {
                                     return Err(ParsingError::MalformedRequest);
                                 };
-                                Ok(Bytes::from(val))
+                                Ok(val)
                             })
                             .collect();
                         Ok(Command::Rpush {
@@ -121,36 +122,35 @@ fn parse_ttl(array: &mut VecDeque<RespValue>) -> ParsingResult<Option<Duration>>
     if rem_len < 2 {
         return Ok(None);
     }
-    let ttl;
-    let units;
     match array[rem_len - 2] {
         RespValue::BulkString(ref _units) => {
-            if ["EX", "PX"].contains(&_units.to_uppercase().as_str()) {
-                ttl = array.pop_back().unwrap();
-                units = array.pop_back().unwrap();
-                match units {
-                    RespValue::BulkString(units) => {
-                        let RespValue::BulkString(ttl) = ttl else {
-                            return Err(InvalidCommand(
-                                "value is not an integer or out of range".to_string(),
-                            ));
-                        };
+            if let Some(multiplier) = ttl_units(_units) {
+                let ttl = array.pop_back().unwrap();
+                let RespValue::BulkString(ttl) = ttl else {
+                    return Err(InvalidCommand(
+                        "value is not an integer or out of range".to_string(),
+                    ));
+                };
 
-                        let ttl = ttl.parse::<u64>()?;
+                let ttl = str::from_utf8(&ttl)?.parse::<u64>()?;
 
-                        match units.to_uppercase().as_str() {
-                            "EX" => Ok(Some(Duration::from_secs(ttl))),
-                            "PX" => Ok(Some(Duration::from_millis(ttl))),
-                            _ => Err(MalformedRequest),
-                        }
-                    }
-                    _ => Err(MalformedRequest),
-                }
+                array.remove(array.len() - 1);
+                Ok(Some(Duration::from_millis(ttl * multiplier)))
             } else {
                 Ok(None)
             }
         }
         _ => Ok(None),
+    }
+}
+
+fn ttl_units(val: &[u8]) -> Option<u64> {
+    if val.eq_ignore_ascii_case(b"ex") {
+        Some(1000)
+    } else if val.eq_ignore_ascii_case(b"px") {
+        Some(1)
+    } else {
+        None
     }
 }
 
@@ -162,4 +162,34 @@ fn require_empty(array: VecDeque<RespValue>, command_name: CommandName) -> Parsi
         )));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod test {
+    use std::{collections::VecDeque, time::Duration};
+
+    use bytes::Bytes;
+
+    use crate::{data::resp_types::RespValue, parser::commands::parse_ttl};
+
+    #[test]
+    fn parse_ttl_works() {
+        let mut array: VecDeque<RespValue> = ["SET", "key", "value", "ex", "10"]
+            .iter()
+            .map(|str| RespValue::BulkString(Bytes::from(*str)))
+            .collect::<VecDeque<RespValue>>();
+
+        let ttl = parse_ttl(&mut array).expect("Non-error result");
+
+        assert_eq!(ttl, Some(Duration::from_secs(10)));
+
+        array = ["SET", "key", "value", "px", "100"]
+            .iter()
+            .map(|str| RespValue::BulkString(Bytes::from(*str)))
+            .collect::<VecDeque<RespValue>>();
+
+        let ttl = parse_ttl(&mut array).expect("Non-error result");
+
+        assert_eq!(ttl, Some(Duration::from_millis(100)));
+    }
 }

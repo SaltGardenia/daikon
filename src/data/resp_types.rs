@@ -23,7 +23,7 @@ pub struct StoredValue {
     pub(crate) value: RedisData,
 }
 
-impl<'a> RespType for RespValue {
+impl RespType for RespValue {
     fn encode(&mut self) -> BytesMut {
         let mut encoded: BytesMut = BytesMut::new();
         match self {
@@ -41,7 +41,7 @@ impl<'a> RespType for RespValue {
             }
             RespValue::BulkString(value) => {
                 encoded.extend_from_slice(format!("${}\r\n", value.len()).as_bytes());
-                encoded.extend_from_slice(&value.to_vec());
+                encoded.extend_from_slice(value);
                 encoded.extend_from_slice("\r\n".as_bytes());
             }
             RespValue::Integer(value) => {

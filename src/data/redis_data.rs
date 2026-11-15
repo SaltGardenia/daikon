@@ -45,9 +45,7 @@ pub(crate) enum RedisData {
 impl RedisData {
     pub(crate) fn to_resp_value(&self) -> RespValue {
         match self {
-            RedisData::String(bytes) => {
-                RespValue::BulkString(String::from_utf8(bytes.to_vec()).unwrap())
-            }
+            RedisData::String(bytes) => RespValue::BulkString(bytes.clone()),
             _ => RespValue::Err("".into()),
         }
     }

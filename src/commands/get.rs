@@ -1,11 +1,11 @@
-use std::sync::Arc;
+use bytes::Bytes;
 
 use crate::{
     DbMutex,
     data::{errors::StorageResult, resp_types::RespValue},
 };
 
-pub(crate) fn invoke(storage_mutex: &DbMutex, key: Arc<str>) -> StorageResult<RespValue> {
+pub(crate) fn invoke(storage_mutex: &DbMutex, key: Bytes) -> StorageResult<RespValue> {
     if let Ok(mut storage) = storage_mutex.lock() {
         if let Some(entry) = storage.get_live(&key) {
             return Ok(entry.value.to_resp_value());

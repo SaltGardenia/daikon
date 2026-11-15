@@ -1,4 +1,4 @@
-use std::{cmp, collections::VecDeque, sync::Arc};
+use std::{cmp, collections::VecDeque};
 
 use crate::{
     DbMutex,
@@ -12,7 +12,7 @@ use bytes::{Bytes, BytesMut};
 
 pub(crate) fn invoke(
     storage_mut: &DbMutex,
-    key: Arc<str>,
+    key: Bytes,
     values: &mut VecDeque<Bytes>,
 ) -> StorageResult<RespValue> {
     if let Ok(mut storage) = storage_mut.lock() {
@@ -129,7 +129,7 @@ mod test {
             data: HashMap::new(),
             expiry: HashMap::new(),
         }));
-        let key = Arc::<str>::from("key");
+        let key = Bytes::from_static(b"key");
 
         let size = 33;
         let mut values = VecDeque::with_capacity(size);
@@ -137,7 +137,7 @@ mod test {
             values.push_back(Bytes::from(n.to_string()));
         }
 
-        let inserted = invoke(&storage_mutex, Arc::clone(&key), &mut values)
+        let inserted = invoke(&storage_mutex, key.clone(), &mut values)
             .expect("expected number of inserted items");
         let RespValue::Integer(n) = inserted else {
             panic!("expected RespValue::Integer");
@@ -150,7 +150,7 @@ mod test {
             values.push_back(Bytes::from(n.to_string()));
         }
 
-        let inserted = invoke(&storage_mutex, Arc::clone(&key), &mut values)
+        let inserted = invoke(&storage_mutex, key.clone(), &mut values)
             .expect("expected number of inserted items");
         let RespValue::Integer(n) = inserted else {
             panic!("expected RespValue::Integer");
