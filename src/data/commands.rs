@@ -24,8 +24,8 @@ pub(crate) enum Command {
     },
     Lrange {
         key: Bytes,
-        start: i16,
-        stop: i16,
+        start: i64,
+        stop: i64,
     },
 }
 

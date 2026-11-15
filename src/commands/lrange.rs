@@ -14,8 +14,8 @@ use crate::{
 pub(crate) fn invoke(
     storage_mutex: &DbMutex,
     key: Bytes,
-    start: i16,
-    stop: i16,
+    start: i64,
+    stop: i64,
 ) -> StorageResult<RespValue> {
     if let Ok(mut storage) = storage_mutex.lock() {
         if let Some(stored_value) = storage.get_live(&key) {

@@ -87,7 +87,7 @@ fn parse_value(value: Option<RespValue>) -> ParsingResult<RespValue> {
     }
 }
 
-fn parse_index(value: Option<RespValue>) -> ParsingResult<i16> {
+fn parse_index(value: Option<RespValue>) -> ParsingResult<i64> {
     if let Some(RespValue::BulkString(value)) = value {
         Ok(std::str::from_utf8(&value)?.parse()?)
     } else {
