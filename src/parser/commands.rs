@@ -68,9 +68,6 @@ pub(crate) fn parse_command_array(input: &BytesMut) -> ParsingResult<Command> {
                         let key = parse_key(command_array.pop_front())?;
                         let start = parse_index(command_array.pop_front())?;
                         let stop = parse_index(command_array.pop_front())?;
-                        if stop < start {
-                            return Err(ParsingError::MalformedRequest);
-                        }
                         Ok(Command::Lrange { key, start, stop })
                     }
                 }
