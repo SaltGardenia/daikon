@@ -3,8 +3,8 @@ use std::time::{Duration, Instant};
 use bytes::Bytes;
 
 use crate::data::errors::StorageResult;
-use crate::data::redis_data::RedisData;
 use crate::data::resp_types::RespValue::{self, Err, SimpleString};
+use crate::data::types::Data;
 use crate::{DbMutex, data::resp_types::StoredValue};
 
 pub(crate) fn invoke(
@@ -17,7 +17,7 @@ pub(crate) fn invoke(
         return Ok(Err("Value cannot be stored".into()));
     };
 
-    let redis_data = RedisData::String(value);
+    let redis_data = Data::String(value);
 
     let Ok(mut storage) = storage_mutex.lock() else {
         return Ok(Err("Internal error occurred".to_string()));

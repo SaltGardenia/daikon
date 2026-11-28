@@ -2,7 +2,7 @@ use std::collections::VecDeque;
 
 use bytes::{BufMut, Bytes, BytesMut};
 
-use crate::data::redis_data::RedisData;
+use crate::data::types::Data;
 
 pub trait RespType {
     fn encode(&mut self) -> BytesMut;
@@ -20,7 +20,7 @@ pub enum RespValue {
 
 #[derive(Debug)]
 pub struct StoredValue {
-    pub(crate) value: RedisData,
+    pub(crate) value: Data,
 }
 
 impl RespType for RespValue {
