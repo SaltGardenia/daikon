@@ -122,17 +122,6 @@ impl List {
         self.length == 0
     }
 }
-pub(crate) struct ListPosition {
-    pack: usize,
-    item: usize,
-}
-
-pub(crate) fn list_index_to_list_pack_index(i: usize, list: &VecDeque<ListPack>) -> ListPosition {
-    ListPosition {
-        pack: i / list.len(),
-        item: i % list.len(),
-    }
-}
 
 #[cfg(test)]
 mod test {

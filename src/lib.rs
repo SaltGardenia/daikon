@@ -74,13 +74,14 @@ pub async fn handle_connection(mut stream: TcpStream, db_mutex: DbMutex) {
 
 fn execute_command(command: Command, storage: &DbMutex) -> Result<RespValue, StorageError> {
     match command {
-        Command::Ping => Ok(commands::ping::invoke()),
-        Command::Echo(value) => commands::echo::invoke(value),
-        Command::Set { key, value, ttl } => commands::set::invoke(storage, key, value, ttl),
-        Command::Get(key) => commands::get::invoke(storage, key),
-        Command::Rpush { key, mut values } => commands::rpush::invoke(storage, key, &mut values),
         Command::Del(values) => commands::del::invoke(storage, values),
+        Command::Echo(value) => commands::echo::invoke(value),
+        Command::Exists(keys) => commands::exists::invoke(storage, keys),
+        Command::Get(key) => commands::get::invoke(storage, key),
         Command::Lrange { key, start, stop } => commands::lrange::invoke(storage, key, start, stop),
+        Command::Ping => Ok(commands::ping::invoke()),
+        Command::Rpush { key, mut values } => commands::rpush::invoke(storage, key, &mut values),
+        Command::Set { key, value, ttl } => commands::set::invoke(storage, key, value, ttl),
     }
 }
 

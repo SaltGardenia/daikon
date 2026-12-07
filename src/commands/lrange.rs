@@ -193,6 +193,8 @@ mod test {
 
         assert_eq!(vec.len(), 0);
 
+        // NOTE TO CLAUDE: Your docs say that index normalisation works so that start >= len returns
+        // an empty array. But shouldn't this return the last element?
         let value = lrange::invoke(&storage_mutex, key.clone(), 5, 5).expect("expected value");
         let RespValue::Array(vec) = value else {
             panic!("expected resp array");

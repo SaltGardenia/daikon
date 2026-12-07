@@ -28,6 +28,11 @@ pub(crate) fn parse_command_array(input: &BytesMut) -> ParsingResult<Command> {
                         require_empty(command_array, command_name)?;
                         Ok(Command::Echo(value))
                     }
+                    CommandName::Exists => {
+                        let keys = parse_keys(&mut command_array)?;
+                        require_empty(command_array, command_name)?;
+                        Ok(Command::Exists(keys))
+                    }
                     CommandName::Set => {
                         let ttl = parse_ttl(&mut command_array)?;
                         let key = parse_key(command_array.pop_front())?;

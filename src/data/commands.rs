@@ -9,23 +9,24 @@ use std::time::Duration;
 
 #[derive(Debug)]
 pub(crate) enum Command {
-    Ping,
-    Echo(RespValue),
-    Set {
-        key: Bytes,
-        value: RespValue,
-        ttl: Option<Duration>,
-    },
-    Get(Bytes),
     Del(Vec<Bytes>),
-    Rpush {
-        key: Bytes,
-        values: VecDeque<Bytes>,
-    },
+    Echo(RespValue),
+    Exists(Vec<Bytes>),
+    Get(Bytes),
     Lrange {
         key: Bytes,
         start: i64,
         stop: i64,
+    },
+    Ping,
+    Rpush {
+        key: Bytes,
+        values: VecDeque<Bytes>,
+    },
+    Set {
+        key: Bytes,
+        value: RespValue,
+        ttl: Option<Duration>,
     },
 }
 
@@ -47,32 +48,35 @@ impl Display for Command {
                 start: _,
                 stop: _,
             } => CommandName::Lrange.fmt(f),
+            Command::Exists(_) => CommandName::Exists.fmt(f),
         }
     }
 }
 
 #[derive(Debug)]
 pub enum CommandName {
-    Ping,
-    Echo,
-    Set,
-    Get,
     Del,
-    Rpush,
+    Echo,
+    Exists,
+    Get,
     Lrange,
+    Ping,
+    Rpush,
+    Set,
 }
 impl FromStr for CommandName {
     type Err = ParsingError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
-            "PING" => Ok(CommandName::Ping),
-            "ECHO" => Ok(CommandName::Echo),
-            "SET" => Ok(CommandName::Set),
-            "GET" => Ok(CommandName::Get),
             "DEL" => Ok(CommandName::Del),
-            "RPUSH" => Ok(CommandName::Rpush),
+            "ECHO" => Ok(CommandName::Echo),
+            "EXISTS" => Ok(CommandName::Exists),
+            "GET" => Ok(CommandName::Get),
             "LRANGE" => Ok(CommandName::Lrange),
+            "PING" => Ok(CommandName::Ping),
+            "RPUSH" => Ok(CommandName::Rpush),
+            "SET" => Ok(CommandName::Set),
             _ => Err(ParsingError::UnknownCommand),
         }
     }
