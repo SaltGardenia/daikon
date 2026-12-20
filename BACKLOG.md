@@ -47,10 +47,14 @@ Every issue gets one label from each of these groups. Labels marked `(optional)`
 
 Done so far: WIP-1, CMDP-2 to CMDP-5, LIST-1 to LIST-4 and LIST-7 (`LRANGE` works), CMDS-1 (`EXISTS`).
 
-1. The `client-crash` items: PROTO-1 to PROTO-4, CMDP-1, CONN-1. They're still all open, and every new command that can return `Err` (`LRANGE`/`RPUSH` on the wrong type, `ECHO` with non-UTF-8 bytes) is another way to hit CONN-1.
-2. **ERR-1**, then CMDP-6, CMDP-9 and CMD-2. That's the exact error replies.
-3. **TEST-1**, to lock in the above.
-4. Everything else, by priority.
+The same order is in the GitHub project (`Phase` field, items sorted manually within each phase). Items that wait on another one are linked as "blocked by" on GitHub, following the `Depends on:` notes below.
+
+1. **Crash fixes:** PROTO-3, PROTO-4, PROTO-2, PROTO-1, CMDP-1, ERR-1, CONN-1. Any client can crash the connection or the server with these. ERR-1 comes right before CONN-1, which needs it, and every new command that can return `Err` (`LRANGE`/`RPUSH` on the wrong type, `ECHO` with non-UTF-8 bytes) is another way to hit CONN-1.
+2. **Correct replies:** CMD-1, CMD-2, CMDP-6, CMDP-9, ERR-2, PROTO-5, CONN-2. Replies and framing that differ from Redis. PROTO-5 and CONN-2 come before TEST-1 because it tests bulk strings and pipelining.
+3. **Tests:** TEST-1, TEST-3. Locks in phases 1 and 2.
+4. **Cleanup:** CMDP-7, CMDP-8, CONN-3, DOCS-1, DEPS-1, ERR-3. ERR-3 comes last because CMDP-7, CMDP-8 and CMD-1 remove the code that uses `BadEncoding`.
+5. **New commands:** CMDS-2 to CMDS-8, in the order of section 10. CMDS-2 (`INCR`) needs CMDP-7's integer parser.
+6. **Polish:** CONN-4, LIST-5, TEST-2, PROTO-6, STOR-1, LIST-6, CMDS-9.
 
 ---
 
