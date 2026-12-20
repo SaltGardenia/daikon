@@ -36,7 +36,9 @@ pub(crate) fn invoke(
             };
 
             let to = if stop < 0 {
-                cmp::min::<i64>(stop + len, len - 1)
+                stop + len
+            } else if stop >= len {
+                len - 1
             } else {
                 stop
             };
@@ -193,8 +195,6 @@ mod test {
 
         assert_eq!(vec.len(), 0);
 
-        // NOTE TO CLAUDE: Your docs say that index normalisation works so that start >= len returns
-        // an empty array. But shouldn't this return the last element?
         let value = lrange::invoke(&storage_mutex, key.clone(), 5, 5).expect("expected value");
         let RespValue::Array(vec) = value else {
             panic!("expected resp array");
@@ -240,5 +240,19 @@ mod test {
         };
 
         assert!(vec.is_empty());
+    }
+
+    #[test]
+    fn to_is_clamped_at_len_minus_1() {
+        let key = Bytes::from_static(b"key");
+        let size = 5;
+        let storage_mutex = new_list(key.clone(), size);
+        let value =
+            lrange::invoke(&storage_mutex, key.clone(), 0, i64::MAX).expect("expected value");
+        let RespValue::Array(vec) = value else {
+            panic!("expected resp array");
+        };
+
+        assert_eq!(vec.len(), 5)
     }
 }
