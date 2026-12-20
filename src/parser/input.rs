@@ -28,16 +28,15 @@ pub fn parse_data_bytes(bytes: &[u8]) -> ParsingResult<Option<(RespValue, &[u8])
         Some(b'$') => {
             // it's a BulkString
             if let Ok(length) = str::from_utf8(chars.as_slice()).unwrap().parse::<usize>() {
-                if rest.len() < length {
+                if rest.len() < length + 2 {
                     return Err(ParsingError::IncompleteRequest);
                 }
 
-                let content = Bytes::copy_from_slice(&rest[..length]);
-
-                if content.contains(&b'\r') {
-                    trace!("chunk contains a separator: {:?}", content);
+                if rest[length] != b'\r' || rest[length + 1] != b'\n' {
                     return Err(ParsingError::MalformedRequest);
                 }
+
+                let content = Bytes::copy_from_slice(&rest[..length]);
 
                 trace!("got bulk string {:?} of length: {}", content, length);
                 Ok(Some((
@@ -152,6 +151,24 @@ mod tests {
 
         assert_eq!(value, "i'm a string".to_string());
         assert!(rest.is_empty());
+    }
+
+    #[test]
+    fn incomplete_bulk_string_throws() {
+        let bytes = "$12\r\ni'm a string\r".as_bytes();
+
+        let result = parse_data_bytes(bytes).expect_err("expected IncopmpleteRequest");
+
+        assert_matches!(result, ParsingError::IncompleteRequest);
+    }
+
+    #[test]
+    fn malformed_bulkstring_throws() {
+        let bytes = "$12\r\ni'm a stringXY".as_bytes();
+
+        let result = parse_data_bytes(bytes).expect_err("expected MalformedRequest");
+
+        assert_matches!(result, ParsingError::MalformedRequest);
     }
 
     #[test]
