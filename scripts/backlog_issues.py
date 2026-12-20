@@ -113,7 +113,7 @@ def existing_ids(repo):
 def write_back(text, numbers):
     for item_id, number in numbers.items():
         # Only the heading/checklist line, not mentions like "Depends on: PROTO-1".
-        text = re.sub(rf"^((?:###|-) \[ \] {re.escape(item_id)})(?= )",
+        text = re.sub(rf"^((?:###|-) \[ \] {re.escape(item_id)})(?= )(?! \(#)",
                       rf"\1 (#{number})", text, count=1, flags=re.M)
     return text
 
@@ -133,6 +133,8 @@ def self_check():
     out = write_back(sample + "Depends on: A-1\n", {"A-1": 5, "B-1": 6})
     assert "### [ ] A-1 (#5) First" in out and "- [ ] B-1 (#6) `CMD`" in out
     assert "Depends on: A-1\n" in out
+    # Writing back twice must not add a second "(#N)".
+    assert write_back(out, {"A-1": 5}) == out
 
 
 def main():
