@@ -45,7 +45,7 @@ Every issue gets one label from each of these groups. Labels marked `(optional)`
 
 ### Suggested order
 
-Done so far: WIP-1, CMDP-2 to CMDP-5, LIST-1 to LIST-4 (`LRANGE` works), CMDS-1 (`EXISTS`).
+Done so far: WIP-1, CMDP-2 to CMDP-5, LIST-1 to LIST-4 and LIST-7 (`LRANGE` works), CMDS-1 (`EXISTS`).
 
 1. The `client-crash` items: PROTO-1 to PROTO-4, CMDP-1, CONN-1. They're still all open, and every new command that can return `Err` (`LRANGE`/`RPUSH` on the wrong type, `ECHO` with non-UTF-8 bytes) is another way to hit CONN-1.
 2. **ERR-1**, then CMDP-6, CMDP-9 and CMD-2. That's the exact error replies.
@@ -410,12 +410,14 @@ Labels: `p3`, `feature`, `area:lists`, `size:L`
 
 **Refs:** listpack spec: https://github.com/antirez/listpack/blob/master/listpack.md; REDIS_NOTES.md §3 "List".
 
-### [ ] LIST-7 (#50) `LRANGE k 0 9223372036854775807` overflows when counting elements
+### [x] LIST-7 (#50) `LRANGE k 0 9223372036854775807` overflows when counting elements
 Labels: `p2`, `bug`, `area:lists`, `size:S`
 
 **Context:** `invoke` in `lrange.rs` doesn't clamp a positive `stop` to `len - 1`, and then computes `to - from + 1`. With `stop = i64::MAX` and `start = 0`, that overflows: a panic in debug builds and in `cargo test`, a wrap-around in release builds that happens to give the right answer (`take` of a huge number). The algorithm in REDIS_NOTES.md §4.8 has the clamp step (`if stop >= len: stop = len - 1`); the code skipped it.
 
 **Fix:** add the clamp. A test with `i64::MAX` as `stop` covers it.
+
+**Status:** done in `e489bbf`, with the test `to_is_clamped_at_len_minus_1`.
 
 ---
 
