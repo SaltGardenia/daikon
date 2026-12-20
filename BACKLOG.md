@@ -45,7 +45,7 @@ Every issue gets one label from each of these groups. Labels marked `(optional)`
 
 ### Suggested order
 
-Done so far: WIP-1, CMDP-2 to CMDP-5, LIST-1 to LIST-4 and LIST-7 (`LRANGE` works), CMDS-1 (`EXISTS`).
+Done so far: WIP-1, CMDP-2 to CMDP-5, LIST-1 to LIST-4 and LIST-7 (`LRANGE` works), CMDS-1 (`EXISTS`), PROTO-3.
 
 The same order is in the GitHub project (`Phase` field, items sorted manually within each phase). Items that wait on another one are linked as "blocked by" on GitHub, following the `Depends on:` notes below.
 
@@ -107,7 +107,7 @@ Labels: `p0`, `bug`, `area:protocol`, `client-crash`, `size:S`
 
 **Done when:** the input above produces an error reply, and a test covers it.
 
-### [ ] PROTO-3 (#8) Slicing past the end of a partially received bulk string
+### [x] PROTO-3 (#8) Slicing past the end of a partially received bulk string
 Labels: `p0`, `bug`, `area:protocol`, `client-crash`, `size:S`
 
 **Context:** the bulk-string branch of `parse_data_bytes` checks `rest.len() < length`, then slices `&rest[(length + 2)..]`. If the body has arrived but the trailing `\r\n` hasn't (a TCP read split at the wrong place), the slice panics. The code also never checks that those 2 bytes really are `\r\n`.
@@ -115,6 +115,8 @@ Labels: `p0`, `bug`, `area:protocol`, `client-crash`, `size:S`
 **Fix:** require `length + 2` bytes, return `IncompleteRequest` if fewer have arrived, and return `MalformedRequest` if the 2 bytes aren't `\r\n`.
 
 **Done when:** `$3\r\nfoo` and `$3\r\nfoo\r` return incomplete, `$3\r\nfooXY` returns an error, and each has a test.
+
+**Status:** done in `45058a0`, with the tests `incomplete_bulk_string_throws` and `malformed_bulkstring_throws`. PROTO-5 is unblocked: the `content.contains(&b'\r')` check can go now.
 
 ### [ ] PROTO-4 (#9) `assert_ne!` in `next_resp_separator` panics on client input
 Labels: `p0`, `bug`, `area:protocol`, `client-crash`, `size:S`
