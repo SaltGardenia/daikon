@@ -1,10 +1,7 @@
 use bytes::{Bytes, BytesMut};
 use std::collections::VecDeque;
 
-use crate::data::{
-    errors::{StorageError, StorageResult},
-    resp_types::RespValue,
-};
+use crate::data::errors::{StorageError, StorageResult};
 
 pub(crate) const LP_MAX_SIZE: usize = 10;
 
@@ -66,15 +63,6 @@ impl<'a> Iterator for PackIter<'a> {
 pub(crate) enum Data {
     String(Bytes),
     List(List),
-}
-
-impl Data {
-    pub(crate) fn to_resp_value(&self) -> RespValue {
-        match self {
-            Data::String(bytes) => RespValue::BulkString(bytes.clone()),
-            _ => RespValue::Err("".into()),
-        }
-    }
 }
 
 #[derive(Debug, Clone)]
