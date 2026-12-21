@@ -27,6 +27,7 @@ mod test {
     use std::{
         collections::HashMap,
         sync::{Arc, Mutex},
+        time::Duration,
     };
 
     use bytes::Bytes;
@@ -46,7 +47,7 @@ mod test {
         let key1 = Bytes::from_static(b"key1");
         set::invoke(
             &storage_mutex,
-            key1,
+            key1.clone(),
             RespValue::BulkString(Bytes::from_static(b"value")),
             None,
         )
@@ -55,10 +56,31 @@ mod test {
         let key2 = Bytes::from_static(b"key2");
         set::invoke(
             &storage_mutex,
-            key2,
+            key2.clone(),
             RespValue::BulkString(Bytes::from_static(b"value")),
             None,
         )
         .expect("set successful");
+
+        let expired = Bytes::from_static(b"expired");
+        set::invoke(
+            &storage_mutex,
+            expired.clone(),
+            RespValue::BulkString(Bytes::from_static(b"value")),
+            Some(Duration::ZERO),
+        )
+        .expect("set successful");
+
+        let missing = Bytes::from_static(b"missing");
+        let existing = super::invoke(&storage_mutex, vec![key1.clone(), key2.clone(), missing])
+            .expect("exists successful");
+        assert_eq!(existing, RespValue::Integer(2));
+
+        let repeated =
+            super::invoke(&storage_mutex, vec![key1.clone(), key1]).expect("exists successful");
+        assert_eq!(repeated, RespValue::Integer(2));
+
+        let expired = super::invoke(&storage_mutex, vec![expired]).expect("exists successful");
+        assert_eq!(expired, RespValue::Integer(0));
     }
 }
