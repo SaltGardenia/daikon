@@ -3,6 +3,7 @@ use daikon::{handle_connection, storage::Storage};
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex},
+    time::Duration,
 };
 use tokio::net::TcpListener;
 
@@ -28,7 +29,16 @@ async fn main() {
     }));
 
     loop {
-        let (stream, _socket_addr) = listener.accept().await.unwrap();
-        tokio::spawn(handle_connection(stream, Arc::clone(&storage_mutex)));
+        match listener.accept().await {
+            Ok((stream, _socket_addr)) => {
+                tokio::spawn(handle_connection(stream, Arc::clone(&storage_mutex)));
+            }
+            Err(error) => {
+                // accept can fail transiently, for example when file descriptors run out.
+                // Keep serving instead of taking the whole server down.
+                eprintln!("Failed to accept connection: {error}");
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+        }
     }
 }
