@@ -135,9 +135,12 @@ fn parse_ttl(array: &mut VecDeque<RespValue>) -> ParsingResult<Option<Duration>>
                 };
 
                 let ttl = str::from_utf8(&ttl)?.parse::<u64>()?;
+                let millis = ttl.checked_mul(multiplier).ok_or_else(|| {
+                    InvalidCommand("invalid expire time in 'set' command".to_string())
+                })?;
 
                 array.remove(array.len() - 1);
-                Ok(Some(Duration::from_millis(ttl * multiplier)))
+                Ok(Some(Duration::from_millis(millis)))
             } else {
                 Ok(None)
             }
@@ -193,5 +196,16 @@ mod test {
         let ttl = parse_ttl(&mut array).expect("Non-error result");
 
         assert_eq!(ttl, Some(Duration::from_millis(100)));
+
+        array = ["SET", "key", "value", "ex", "18446744073709551615"]
+            .iter()
+            .map(|str| RespValue::BulkString(Bytes::from(*str)))
+            .collect::<VecDeque<RespValue>>();
+
+        let error = parse_ttl(&mut array).expect_err("ttl * 1000 overflows");
+        assert!(matches!(
+            error,
+            crate::data::errors::ParsingError::InvalidCommand(_)
+        ));
     }
 }
